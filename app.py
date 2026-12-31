@@ -15,11 +15,13 @@ st.markdown("""
 .block-container {max-width: 660px; padding-top: 1.8rem; padding-bottom: 2.5rem;}
 .stButton > button, .stDownloadButton > button {
     width: 100%; background-color: #10B981; color: #052E16;
-    border: none; border-radius: 8px; font-weight: 700;
+    font-weight: 700; border-radius: 8px; border: none; padding: 0.55rem 1rem;
 }
-.stButton > button:hover, .stDownloadButton > button:hover {background-color: #34D399; color: #022C22;}
-.stTabs [aria-selected="true"] {color: #10B981 !important; border-bottom-color: #10B981 !important;}
-.green-card {background-color: #0F172A; border: 1px solid #10B981; border-radius: 10px; padding: 14px; margin-bottom: 10px;}
+.stButton > button:hover {background-color: #059669; color: #FFFFFF;}
+.green-card {
+    background-color: #0F172A; border-left: 4px solid #10B981;
+    padding: 1rem; border-radius: 8px; margin-bottom: 1rem;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -112,10 +114,10 @@ def lookup_popup(note):
             else:
                 fmt = phonenumbers.format_number(n, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
                 reg = geocoder.description_for_number(n, "en") or "Country-wide"
-                op = carrier.name_for_number(n, "en") or "Online / Virtual"
-                line = "Online / Virtual (VoIP)" if number_type(n) == PhoneNumberType.VOIP else "Standard SIM"
-                tz = (timezone.time_zones_for_number(n) or ["UTC"])[0]
-                t_now = datetime.now(ZoneInfo(tz)).strftime("%H:%M (%Y-%m-%d)")
+                op = carrier.name_for_number(n, "en") or "Unknown network"
+                line = "VoIP / Internet" if number_type(n) == PhoneNumberType.VOIP else "Mobile / Fixed line"
+                tz = timezone.time_zones_for_number(n)
+                t_now = datetime.now(ZoneInfo(tz[0])).strftime("%H:%M") if tz else "Unknown"
                 iso = phonenumbers.region_code_for_number(n)
                 st.markdown(f"<div class='green-card'><strong style='color:#10B981'>{fmt}</strong><br>Country/Area: {reg} ({iso})<br>Network: {op}<br>Line: {line}<br>Local Time: {t_now}</div>", unsafe_allow_html=True)
                 st.caption(note)
@@ -190,15 +192,15 @@ with tab_presence:
                     mat = st.text_input("1. Enter your Matricule / ID:").strip()
                     if mat in ROSTER:
                         st.success(f"Student: **{ROSTER[mat]}**")
-                        if "my_fp_key" not in st.session_state:
-                            st.session_state.my_fp_key = ""
+                        row_seat = st.selectbox("2. Select your Row / Bench:", ["Row 1", "Row 2", "Row 3", "Row 4", "Row 5", "Back Row"])
+                        live_input = st.text_input("3. Enter 4-digit Live Board Code:", max_chars=4).strip()
 
-                        fp_script = f"""
-                        (async () => {{
-                            if (!window.PublicKeyCredential) return "NO_SENSOR";
-                            try {{
-                                const cred = await navigator.credentials.create({{
-                                    publicKey: {{
-                                        challenge: new Uint8Array(16),
-                                        rp: {{ name: "Sage Attendance" }},
-                                        user: {{ id: new TextEncoder().encode("{mat}"), name: "{mat}", displayName: "{mat}" }},
+                        if st.button("Scan Fingerprint & Check In"):
+                            valid_codes = [get_live_code(0), get_live_code(-1)]
+                            if live_input not in valid_codes:
+                                st.error("❌ Wrong or expired board code! Look at the screen and try again.")
+                            else:
+                                already_logged = any(r["Matricule"] == mat and r["Date"] == today for r in db["attendance_log"])
+                                if already_logged:
+                                    st.info("✅ You are already marked present today!")
+                                else:
