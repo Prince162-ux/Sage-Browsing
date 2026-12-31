@@ -25,9 +25,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# 1. CLASSROOM PRESENCE SETTINGS & DATABASE
-# ==========================================
 ROSTER = {
     "2026001": "Alice Mwamba",
     "2026002": "Jean-Luc Kasongo",
@@ -64,9 +61,6 @@ def calculate_distance(lat1, lon1, lat2, lon2):
     a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
     return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
-# ==========================================
-# 2. LANGUAGE & LOCATION DATA
-# ==========================================
 COORDS = {
     "CD": (-1.67, 29.22), "RW": (-1.94, 29.87), "UG": (1.37, 32.29),
     "KE": (-0.02, 37.90), "TZ": (-6.36, 34.88), "BI": (-3.37, 29.91),
@@ -126,9 +120,6 @@ def lookup_popup(note):
         except Exception:
             st.error("❌ Could not read number. Include '+' and country code.")
 
-# ==========================================
-# 3. HEADER & NAVIGATION TABS
-# ==========================================
 c1, c2 = st.columns([2.3, 1])
 with c1:
     st.markdown("## 🧭 <span style='color:#10B981'>Sage Browsing</span>", unsafe_allow_html=True)
@@ -142,9 +133,6 @@ if st.button(t["pop"], key="op"):
 
 tab_scam, tab_presence = st.tabs(t["tabs"])
 
-# ==========================================
-# TAB 1: SCAM & JOB CHECK
-# ==========================================
 with tab_scam:
     st.markdown("##### 📱 Analyze SMS, Job Offer, or Link")
     sms = st.text_area("SMS", placeholder="Paste suspicious message, job offer, or link here...", height=110, label_visibility="collapsed").strip()
@@ -169,9 +157,6 @@ with tab_scam:
         else:
             st.success("✓ **No obvious scam indicators found.** Always verify independently before sending money.")
 
-# ==========================================
-# TAB 2: CLASSROOM PRESENCE
-# ==========================================
 with tab_presence:
     st.subheader("☝️ Classroom Fingerprint Presence")
     tab_student, tab_prof = st.tabs(["🎓 Student Check-In", "👨‍🏫 Professor Control"])
@@ -204,3 +189,4 @@ with tab_presence:
                                 if already_logged:
                                     st.info("✅ You are already marked present today!")
                                 else:
+                                    fp_script = "(async () => { if (!window.PublicKeyCredential) return 'NO_SENSOR'; try { const cred = await navigator.credentials.create({ publicKey: { challenge: new Uint8Array(16), rp: { name: 'Sage Attendance' }, user: { id: new TextEncoder().encode('" + mat + "'), name: '" + mat + "', displayName: '" + mat + "' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, timeout: 15000 } }); return cred ? cred.id : 'FAILED'; } catch (e) { return 'NO_SENSOR'; } })()"
