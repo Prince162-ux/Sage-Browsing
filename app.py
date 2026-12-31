@@ -150,12 +150,11 @@ with tab2:
             st.success("Aucun signe d'arnaque." if FR else "No obvious scam signs.")
 
 with tab3:
-    tips = [
-        ("Double authentification (2FA)", "Activez la validation en 2 étapes sur WhatsApp, Gmail et Facebook."),
-        ("Code PIN Mobile Money", "Ne donnez jamais votre code PIN M-Pesa, Airtel ou Orange à personne."),
-        ("Liens suspects (Phishing)", "Évitez les liens raccourcis (bit.ly) promettant des gains ou emplois rapides."),
-        ("Wi-Fi Public", "Évitez les opérations sensibles sur un Wi-Fi public ouvert.")
-    ] if FR else [
-        ("Two-Factor Authentication (2FA)", "Enable 2FA on WhatsApp, Gmail, and social media."),
-        ("Mobile Money PIN Safety", "Never share your Mobile Money PIN or approve unexpected prompts."),
-        ("Phishing Links", "Avoid shortened links promising urgent prizes or easy money."),
+    if FR:
+        st.info("**1. Double authentification (2FA)** : Activez la validation en 2 étapes sur WhatsApp, Gmail et Facebook.")
+        st.info("**2. Code PIN Mobile Money** : Ne donnez jamais votre code PIN M-Pesa, Airtel ou Orange à personne.")
+        st.info("**3. Liens suspects (Phishing)** : Évitez les liens raccourcis (bit.ly) promettant des gains ou emplois rapides.")
+        st.info("**4. Wi-Fi Public** : Évitez les opérations sensibles sur un Wi-Fi public ouvert.")
+    else:
+        st.info("**1. Two-Factor Authentication (2FA)** : Enable 2FA on WhatsApp, Gmail, and social media.")
+        st.info("**2. Mobile Money PIN Safety** : Never share your Mobile Money PIN or approve unexpected prompts.")
