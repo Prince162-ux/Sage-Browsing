@@ -11,8 +11,6 @@ st.markdown("""<style>
 .stApp {background-color: #060A12; color: #F1F5F9;}
 .block-container {max-width: 680px; padding-top: 1.4rem; padding-bottom: 2rem;}
 .stButton > button, .stDownloadButton > button {width: 100%; background-color: #059669; color: #FFFFFF; font-weight: 700; border-radius: 6px; border: 1px solid #10B981; padding: 0.6rem 1rem;}
-.stButton > button:hover, .stDownloadButton > button:hover {background-color: #047857; border-color: #34D399; color: #FFFFFF;}
-.card {background-color: #0D1526; border: 1px solid #1E293B; border-left: 4px solid #059669; padding: 1rem; border-radius: 6px; margin-bottom: 1rem; color: #E2E8F0;}
 .stTabs [data-baseweb="tab"] {background-color: #0D1526; border-radius: 6px 6px 0 0; color: #94A3B8; font-weight: 600;}
 .stTabs [aria-selected="true"] {background-color: #064E3B !important; color: #FFFFFF !important; border-bottom: 2px solid #10B981 !important;}
 </style>""", unsafe_allow_html=True)
@@ -31,17 +29,15 @@ tz = ZoneInfo("Africa/Lubumbashi")
 today = datetime.now(tz).strftime("%Y-%m-%d")
 
 def get_code(offset=0):
-    w = int(time.time() // 10) + offset
-    return str(int(hashlib.sha256(f"SAGE_{w}".encode()).hexdigest(), 16))[:4]
+    return str(int(hashlib.sha256(f"SAGE_{int(time.time()//10)+offset}".encode()).hexdigest(), 16))[:4]
 
 def get_dist(lat1, lon1, lat2, lon2):
     R = 6371000
     p1, p2, dp, dl = math.radians(lat1), math.radians(lat2), math.radians(lat2 - lat1), math.radians(lon2 - lon1)
-    a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
-    return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return 2 * R * math.atan2(math.sqrt(math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2), math.sqrt(1 - (math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2)))
 
 c1, c2 = st.columns([2.5, 1])
-with c1: st.markdown("## <span style='color:#10B981;letter-spacing:1px'>SAGE</span> <span style='font-size:0.85rem;color:#64748B;font-weight:normal'>• Créé par Prince</span>", unsafe_allow_html=True)
+with c1: st.subheader(":green[SAGE] — Créé par Prince")
 with c2: lang = st.selectbox("Lang", ["Français", "English"], label_visibility="collapsed")
 FR = (lang == "Français")
 
@@ -72,21 +68,20 @@ with tab1:
                             if code_in not in [get_code(0), get_code(-1)]:
                                 st.error("Mauvais code." if FR else "Wrong code.")
                             elif db["used_dev"].get(today, {}).get(dh) not in [None, mat]:
-                                st.error("Téléphone déjà utilisé aujourd'hui." if FR else "Phone already used today.")
+                                st.error("Téléphone déjà utilisé." if FR else "Phone already used.")
                             elif today in db["records"].get(mat, {}):
                                 st.info("Déjà pointé (V)." if FR else "Already marked (V).")
                             else:
-                                bio_js = "navigator.credentials ? navigator.credentials.create({publicKey:{challenge:new Uint8Array(16),rp:{name:'Sage'},user:{id:new Uint8Array(8),name:'u',displayName:'u'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'}}}).then(()=>'OK').catch(()=>'NO') : 'NO'"
-                                streamlit_js_eval(js_expressions=bio_js, key=f"b_{mat}_{int(time.time())}")
+                                streamlit_js_eval(js_expressions="navigator.credentials ? navigator.credentials.create({publicKey:{challenge:new Uint8Array(16),rp:{name:'Sage'},user:{id:new Uint8Array(8),name:'u',displayName:'u'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'}}}).then(()=>'OK').catch(()=>'NO') : 'NO'", key=f"b_{mat}_{int(time.time())}")
                                 db["records"].setdefault(mat, {})[today] = "V"
                                 db["used_dev"].setdefault(today, {})[dh] = mat
-                                st.success(f"Présence confirmée (V) : **{db['roster'][mat]}**" if FR else f"Marked (V): **{db['roster'][mat]}**")
+                                st.success(f"Présence confirmée (V) : **{db['roster'][mat]}**")
                     elif mat:
                         st.error("Matricule inconnu." if FR else "Unknown ID.")
 
     with t_prof:
         if st.text_input("Mot de passe :" if FR else "Password:", type="password") == PROF_PWD:
-            st.markdown(f"<div class='card'>{'Code (10s)' if FR else 'Code (10s)'}: <span style='font-size:2rem;font-weight:800;color:#34D399'>{get_code()}</span></div>", unsafe_allow_html=True)
+            st.info(f"{'Code en direct (10s)' if FR else 'Live Code (10s)'} : **{get_code()}**")
             if st.button("Nouveau code" if FR else "Refresh Code"): st.rerun()
             p_loc = get_geolocation(component_key="prof_gps")
             c1, c2 = st.columns(2)
@@ -129,7 +124,7 @@ with tab1:
                 row["Total"], row["Présence %"] = f"{v}/{ns}", f"{round((v/ns)*100,1)}%"
                 rows.append(row)
             nst = max(len(db["roster"]), 1)
-            st.markdown(f"<div class='card'>Début : <b>{dates[0]}</b> | Séances : <b>{ns}</b> | Aujourd'hui : <b>{round((pt/nst)*100,1)}%</b> | Global : <b>{round((tv/(nst*ns))*100,1)}%</b></div>", unsafe_allow_html=True)
+            st.info(f"Début : **{dates[0]}** | Séances : **{ns}** | Aujourd'hui : **{round((pt/nst)*100,1)}%** | Global : **{round((tv/(nst*ns))*100,1)}%**")
             df = pd.DataFrame(rows)
             st.dataframe(df, use_container_width=True, hide_index=True)
             st.download_button("Télécharger Fiche (CSV)" if FR else "Download Sheet (CSV)", df.to_csv(index=False).encode("utf-8-sig"), f"Sage_{today}.csv", "text/csv")
@@ -150,3 +145,15 @@ with tab2:
             else:
                 pin = f"{secrets.randbelow(9000)+1000}"
                 db["slots"][sl] = {"ow": ow, "ph": ph, "py": py, "pin": pin, "img": cam.getvalue(), "in": datetime.now(tz).strftime("%H:%M"), "out": "-", "st": "En charge"}
+                st.success(f"Place **{sl}** ({ow}) — Code secret (montrer sans parler) : **{pin}**")
+
+    with s2:
+        act = [k for k, v in db["slots"].items() if v["st"] == "En charge"]
+        if not act:
+            st.info("Aucun téléphone en charge." if FR else "No phones charging.")
+        else:
+            sel = st.selectbox("Choisir la place :" if FR else "Pick Slot:", act)
+            it = db["slots"][sel]
+            st.caption(f"{it['ph']} — {it['py']}")
+            ptry = st.text_input("Taper le code secret (••••) :" if FR else "Type Secret Code (••••):", type="password", max_chars=4).strip()
+            if ptry:
