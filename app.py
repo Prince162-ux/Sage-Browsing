@@ -1,168 +1,101 @@
 import streamlit as st
 import secrets
 import string
-import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
+import phonenumbers
+from phonenumbers import geocoder, carrier, timezone, number_type, PhoneNumberType
 
 st.set_page_config(page_title="Sage Browsing", page_icon="🧭", layout="centered")
 
 st.markdown("""
 <style>
 #MainMenu, footer, header {visibility: hidden;}
-.block-container {max-width: 650px; padding-top: 1.8rem;}
-.stButton > button {width: 100%; background-color: #16A34A; color: white; border: none; border-radius: 8px; font-weight: 600;}
-.stButton > button:hover {background-color: #15803D; color: white;}
-.stTabs [aria-selected="true"] {color: #22C55E !important; border-bottom-color: #22C55E !important;}
+.block-container {max-width: 640px; padding-top: 2rem; padding-bottom: 2.5rem;}
+.stButton > button, .stDownloadButton > button {width: 100%; background-color: #10B981; color: #052E16; border: none; border-radius: 8px; font-weight: 700;}
+.stButton > button:hover, .stDownloadButton > button:hover {background-color: #34D399; color: #022C22;}
+.stTabs [aria-selected="true"] {color: #10B981 !important; border-bottom-color: #10B981 !important;}
+.clean-card {background-color: #111827; border: 1px solid #1F2937; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px;}
 </style>
 """, unsafe_allow_html=True)
 
-LANG = {
-    "English": {
-        "sub": "Check suspicious SMS & Mobile Money messages, inspect links, or create strong passwords.",
-        "tabs": ["📱 SMS / Mobile Money", "🔗 Check Link", "🔐 Password Test", "✨ Create Password", "💡 Tips"],
-        "sms_p": "Paste a suspicious SMS or WhatsApp message (M-Pesa, Airtel Money, Orange Money)...",
-        "btn": "Check Now",
-        "empty": "Please enter something above first.",
-        "danger": "🚨 **High Risk — Likely a Scam!**",
-        "safe": "✅ **No obvious scam signs found.** Never share your PIN or SMS code.",
-        "tips": [
-            "**1. Never share your PIN:** Real M-Pesa, Airtel Money, or Orange Money agents will never ask for your PIN.",
-            "**2. Check your real USSD balance:** Never trust a 'wrong transfer' SMS without checking your real balance first.",
-            "**3. Turn on 2FA:** Protects your WhatsApp and email even if someone guesses your password."
-        ]
-    },
-    "Français": {
-        "sub": "Vérifiez les SMS suspects et Mobile Money, analysez les liens ou créez des mots de passe sûrs.",
-        "tabs": ["📱 SMS / Mobile Money", "🔗 Vérifier Lien", "🔐 Tester Mot de Passe", "✨ Créer Mot de Passe", "💡 Conseils"],
-        "sms_p": "Collez un SMS ou message WhatsApp suspect (M-Pesa, Airtel Money, Orange Money)...",
-        "btn": "Analyser",
-        "empty": "Veuillez d'abord remplir la case ci-dessus.",
-        "danger": "🚨 **Danger Élevé — Forte probabilité d'arnaque !**",
-        "safe": "✅ **Aucun piège évident détecté.** Ne partagez jamais votre code PIN.",
-        "tips": [
-            "**1. Ne partagez jamais votre PIN :** Les vrais agents M-Pesa, Airtel ou Orange Money ne demandent jamais votre code secret.",
-            "**2. Vérifiez votre vrai solde USSD :** Ne renvoyez jamais d'argent suite à un SMS de 'transfert par erreur' sans vérifier.",
-            "**3. Activez la 2FA :** Protège votre WhatsApp et vos comptes."
-        ]
-    },
-    "Kiswahili": {
-        "sub": "Kagua ujumbe wa Mobile Money na SMS za utapeli, chunguza viungo (links), au unda nywila imara.",
-        "tabs": ["📱 SMS / Mobile Money", "🔗 Kagua Link", "🔐 Pima Nywila", "✨ Unda Nywila", "💡 Ushauri"],
-        "sms_p": "Bandika ujumbe wa SMS au WhatsApp unaotilia shaka (M-Pesa, Airtel Money, Orange Money)...",
-        "btn": "Kagua Sasa",
-        "empty": "Tafadhali jaza kisanduku hapo juu kwanza.",
-        "danger": "🚨 **Hatari Kubwa — Huu ni Ujumbe wa Utapeli!**",
-        "safe": "✅ **Hakuna dalili za wazi za utapeli.** Usimpe mtu yeyote namba yako ya siri (PIN).",
-        "tips": [
-            "**1. Usitoe PIN yako:** Wahudumu halisi wa M-Pesa, Airtel, au Orange Money hawatawahi kukuomba PIN yako.",
-            "**2. Angalia salio halisi (USSD):** Usirudishe pesa kwa SMS ya 'kimakosa' kabla ya kuangalia salio lako halisi.",
-            "**3. Washa 2FA:** Hulinda WhatsApp na akaunti zako."
-        ]
-    }
+COORDS = {
+    "CD": (-1.67, 29.22), "RW": (-1.94, 29.87), "UG": (1.37, 32.29), "KE": (-0.02, 37.90),
+    "TZ": (-6.36, 34.88), "BI": (-3.37, 29.91), "NG": (9.08, 8.67), "GH": (7.94, -1.02),
+    "ZA": (-30.55, 22.93), "US": (37.09, -95.71), "CA": (56.13, -106.34), "GB": (55.37, -3.43),
+    "FR": (46.22, 2.21), "BE": (50.50, 4.46), "CN": (35.86, 104.19), "IN": (20.59, 78.96), "AE": (23.42, 53.84)
 }
 
-c1, c2 = st.columns([2.2, 1])
+BOOKS = {
+    "Le Petit Prince — Antoine de Saint-Exupéry (FR)": "LE PETIT PRINCE\n\n« On ne voit bien qu'avec le cœur. L'essentiel est invisible pour les yeux. »\n\nL'amitié, la responsabilité et la sagesse comptent plus que l'argent et le pouvoir.",
+    "The Art of War — Sun Tzu (EN)": "THE ART OF WAR — Sun Tzu\n\n1. Plan well: Know where you stand and never act blindly.\n2. Be ready: Good preparation wins before trouble starts.\n3. Know yourself: When you know yourself and your problem, you stay safe.",
+    "As a Man Thinketh — James Allen (EN)": "AS A MAN THINKETH — James Allen\n\nYour thoughts shape your life. Good thoughts bring good results; calm thinking brings wisdom and peace.",
+    "Guide Mobile Money (FR / SW / RW)": "CONSEILS SIMPLES — Sage Browsing (Par Prince)\n\n1. Ne donne jamais ton code PIN (M-Pesa, Airtel Money, Orange Money).\n2. Vérifie toujours ton vrai solde avant de renvoyer de l'argent.\n3. Regarde le début du numéro (+243, +250, +234...) pour savoir de quel pays il vient."
+}
+
+LANG = {
+    "English": {"sub": "Verify phone numbers, stop Mobile Money scams, check links, and read free books offline.", "pop": "📍 Check Where a Number Is From", "note": "Mobile numbers show the country and network, not the exact town or street.", "tabs": ["Rapid Action", "Check SMS", "Link & Password", "Free Books", "Offline App"], "sup": "Support Prince's Free Tool • Mobile Money: +243 XXX XXX XXX"},
+    "Français": {"sub": "Vérifie l'origine d'un numéro, bloque les arnaques Mobile Money, contrôle les liens et lis sans internet.", "pop": "📍 Voir d'où vient un numéro", "note": "Un numéro mobile montre le pays et le réseau, pas la ville exacte.", "tabs": ["Action Rapide", "Vérifier SMS", "Lien & Mot de passe", "Livres gratuits", "Sans internet"], "sup": "Soutenir le travail de Prince • Mobile Money : +243 XXX XXX XXX"},
+    "Kiswahili": {"sub": "Ona namba inatoka wapi, zuia utapeli wa Mobile Money, kagua links, na soma vitabu bila intaneti.", "pop": "📍 Ona Namba Inatoka Wapi", "note": "Namba ya simu inaonyesha nchi na mtandao, si mji kamili alipo mtu.", "tabs": ["Hatua ya Haraka", "Kagua SMS", "Link & Neno la siri", "Vitabu bure", "Bila intaneti"], "sup": "Saidia Kazi ya Prince • Mobile Money: +243 XXX XXX XXX"},
+    "Kinyarwanda": {"sub": "Reba aho nimero ituruka, hagarika ubutekamutwe bwa Mobile Money, genzura links, kandi usome nta interineti.", "pop": "📍 Reba Aho Nimero Ituruka", "note": "Nimero ya telefoni yerekana igihugu n'umuyoboro, si umujyi nyirizina.", "tabs": ["Igikorwa cy'Ihutirwa", "Reba SMS", "Link & Ijambobanga", "Ibitabo ku buntu", "Nta interineti"], "sup": "Shyigikira Prince • Mobile Money: +243 XXX XXX XXX"}
+}
+
+OFFLINE_HTML = "<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Sage Browsing Offline</title><style>body{font-family:sans-serif;background:#0B0F19;color:#F8FAFC;max-width:600px;margin:auto;padding:20px}h1{color:#10B981}.card{background:#111827;border:1px solid #1F2937;padding:15px;border-radius:10px;margin-bottom:15px}input,textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:6px;border:1px solid #374151;background:#0B0F19;color:#fff;margin:8px 0}button{width:100%;padding:10px;background:#10B981;color:#052E16;border:none;border-radius:6px;font-weight:bold}</style></head><body><h1>🧭 Sage Browsing</h1><p>Offline Edition • Built by Prince</p><div class='card'><h3>Check SMS or Number</h3><textarea id='s' rows='3' placeholder='Paste SMS or number (+243, +234, PIN...)'></textarea><button onclick='c1()'>Check</button><p id='r1'></p></div><div class='card'><h3>Make a Safe Password</h3><button onclick='c2()'>Make Password</button><p id='r2'></p></div><script>function c1(){let m=document.getElementById('s').value.toLowerCase(),w=[];if(/pin|code secret|namba ya siri|umubare w'ibanga/.test(m))w.push('Asks for your secret PIN.');if(/par erreur|kimakosa|wibeshye|by mistake|rudisha|renvoyer/.test(m))w.push('Fake sent-by-mistake message.');if(/\\+(?!243)[0-9]{7,}/.test(m))w.push('Number is from another country!');document.getElementById('r1').innerHTML=w.length?'⚠️ '+w.join(' '):'✓ Looks okay. Never share your PIN.';}function c2(){let c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*',p='';for(let i=0;i<14;i++)p+=c[Math.floor(Math.random()*c.length)];document.getElementById('r2').innerHTML='<b>'+p+'</b>';}</script></body></html>"
+
+@st.dialog("Find Where a Number Is From")
+def number_lookup_popup(note_text):
+    st.caption("Enter any SIM or online number with its country code (+243..., +250..., +234..., +1...).")
+    raw_num = st.text_input("Phone Number", placeholder="+243 99 123 4567", label_visibility="collapsed").strip()
+    if st.button("Search Number", key="pop_search"):
+        if not raw_num:
+            st.caption("Type or paste a phone number first.")
+        else:
+            try:
+                num = phonenumbers.parse(raw_num, "CD")
+                if not phonenumbers.is_valid_number(num):
+                    st.write("❌ Wrong number format. Start with '+' and country code.")
+                else:
+                    fmt = phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
+                    city_reg = geocoder.description_for_number(num, "en") or "Country-wide number"
+                    op = carrier.name_for_number(num, "en") or "Online / Virtual Provider"
+                    ntype = number_type(num)
+                    tz_list = timezone.time_zones_for_number(num)
+                    tz_name = tz_list[0] if tz_list else "UTC"
+                    live_time = datetime.now(ZoneInfo(tz_name)).strftime("%H:%M (%Y-%m-%d)")
+                    iso = phonenumbers.region_code_for_number(num)
+                    line_label = "Online / Virtual Number (VoIP)" if ntype == PhoneNumberType.VOIP else "Standard SIM / Phone Line"
+
+                    st.markdown(f"<div class='clean-card'><strong style='color:#10B981;font-size:1.1rem;'>{fmt}</strong><br><br><strong>Country / Area:</strong> {city_reg} ({iso})<br><strong>Network:</strong> {op}<br><strong>Line Type:</strong> {line_label}<br><strong>Local Time:</strong> {live_time}</div>", unsafe_allow_html=True)
+                    st.caption(note_text)
+                    if iso in COORDS:
+                        st.map([{"lat": COORDS[iso][0], "lon": COORDS[iso][1]}], zoom=4)
+            except Exception:
+                st.write("❌ Could not read that number. Start with '+' and country code.")
+
+c1, c2 = st.columns([2.3, 1])
 with c1:
-    st.title("🧭 Sage Browsing")
+    st.markdown("## 🧭 Sage Browsing")
 with c2:
     st.write("")
-    lang = st.selectbox("Lang", ["English", "Français", "Kiswahili"], label_visibility="collapsed")
+    lang = st.selectbox("Lang", ["English", "Français", "Kiswahili", "Kinyarwanda"], label_visibility="collapsed")
 
 t = LANG[lang]
-st.write(t["sub"])
+st.caption(t["sub"])
+
+if st.button(t["pop"], key="open_popup"):
+    number_lookup_popup(t["note"])
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs(t["tabs"])
 
 with tab1:
-    sms = st.text_area("SMS", placeholder=t["sms_p"], height=110, label_visibility="collapsed").strip()
-    if st.button(t["btn"], key="b1"):
-        if not sms:
-            st.info(t["empty"])
-        else:
-            m = sms.lower()
-            flags = []
-            if any(w in m for w in ["pin", "mot de passe", "code secret", "otp", "namba ya siri", "neno la siri"]):
-                flags.append("Asks for a **PIN, password, or secret code**.")
-            if any(w in m for w in ["par erreur", "renvoyer", "kimakosa", "rudisha", "by mistake", "send back"]):
-                flags.append("Claims money was **sent by mistake** — verify your real balance first.")
-            if any(w in m for w in ["bloqué", "suspendu", "itafungwa", "blocked", "urgent", "félicitations", "hongera", "gagnant", "mshindi"]):
-                flags.append("Uses **fake urgency, suspension threats, or lottery prizes**.")
-            if re.search(r"(\+243|08\d|09\d|07\d)\d{7}", m):
-                flags.append("Contains a **personal phone number** instead of an official network sender.")
-            if "http://" in m or "bit.ly" in m or "tinyurl" in m:
-                flags.append("Contains a **suspicious or shortened link**.")
+    st.markdown("<div class='clean-card'><strong style='color:#10B981;'>1. Pause & Call on a Second Phone</strong><br><span style='color:#D1D5DB;font-size:0.92rem;'>If someone claims a child or relative is in trouble, do not send money first. Call the child, school, or neighbor on another line right now.</span></div>", unsafe_allow_html=True)
+    st.markdown("<div class='clean-card'><strong style='color:#10B981;'>2. Deter the Caller</strong><br><span style='color:#D1D5DB;font-size:0.92rem;'>Say calmly: <em>\"I am recording this number and sending the transaction ID to the telecom fraud desk and police right now.\"</em></span></div>", unsafe_allow_html=True)
+    st.markdown("<div class='clean-card'><strong style='color:#10B981;'>3. DRC Mobile Money Fraud Lines</strong><br><span style='color:#D1D5DB;font-size:0.92rem;'>Vodacom M-Pesa: <strong>1111 / 1122</strong> &nbsp;•&nbsp; Airtel Money: <strong>121 / 436</strong> &nbsp;•&nbsp; Orange Money: <strong>144 / 1777</strong></span></div>", unsafe_allow_html=True)
 
-            if flags:
-                st.error(t["danger"])
-                for f in flags:
-                    st.write(f"- {f}")
-            else:
-                st.success(t["safe"])
-
-with tab2:
-    link = st.text_input("URL", placeholder="https://example.com", label_visibility="collapsed").strip()
-    if st.button(t["btn"], key="b2"):
-        if not link:
-            st.info(t["empty"])
-        else:
-            url = link if "://" in link else "http://" + link
-            parsed = urlparse(url.lower())
-            site = parsed.netloc.split(":")[0]
-            warns = []
-            if parsed.scheme != "https":
-                warns.append("**No HTTPS lock:** Connection is not encrypted.")
-            if "@" in parsed.netloc:
-                warns.append("**Hidden redirect (`@`):** Hides the real website.")
-            if re.match(r"^\d{1,3}(\.\d{1,3}){3}$", site):
-                warns.append("**Raw IP address:** Uses numbers instead of a domain name.")
-            if site in {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "cutt.ly", "is.gd", "rb.gy"}:
-                warns.append("**Shortened link:** Hides where it really goes.")
-            if site.count(".") >= 3:
-                warns.append("**Extra subdomains:** Stack of extra words before the real domain.")
-            if any(w in site for w in ["g00gle", "paypa1", "faceb00k", "amaz0n", "free-gift", "verify"]):
-                warns.append("**Lookalike address:** Imitates a known brand.")
-            elif "-" in site:
-                warns.append("**Hyphen in domain:** Check spelling carefully.")
-
-            if warns:
-                st.error(f"⚠️ **`{site or link}`:**")
-                for w in warns:
-                    st.write(f"- {w}")
-            else:
-                st.success(f"✅ **`{site}`** — HTTPS OK!")
-
-with tab3:
-    pwd = st.text_input("PWD", type="password", placeholder="Sample password...", label_visibility="collapsed")
-    if st.button(t["btn"], key="b3"):
-        if not pwd:
-            st.info(t["empty"])
-        elif pwd.lower() in {"123456", "password", "12345678", "qwerty", "abc123", "111111", "admin"}:
-            st.error("🚨 **0/100 — Cracked Instantly**")
-        else:
-            v = sum([any(c.isupper() for c in pwd), any(c.islower() for c in pwd), any(c.isdigit() for c in pwd), any(c in string.punctuation for c in pwd)])
-            if len(pwd) < 8 or v <= 1:
-                st.error("⚠️ **Weak — Cracked in Seconds / Minutes**")
-            elif len(pwd) < 12 or v <= 2:
-                st.warning("🟡 **Fair — Cracked in Days / Weeks**")
-            else:
-                st.success("💪 **Strong — Centuries to Crack**")
-
-with tab4:
-    mode = st.radio("Mode", ["Random (A9#kL2$p)", "Memorable (Kivu-Tiger-River-482)"], horizontal=True, label_visibility="collapsed")
-    if mode.startswith("Random"):
-        length = st.slider("Length", 10, 22, 14)
-        if st.button(t["btn"], key="b4a"):
-            chars = string.ascii_letters + string.digits + "!@#$%&*"
-            st.code("".join(secrets.choice(chars) for _ in range(length)), language="text")
-    else:
-        if st.button(t["btn"], key="b4b"):
-            words = ["Kivu", "Virunga", "River", "Tiger", "Falcon", "Cedar", "Silver", "Ocean", "Summit", "Bridge", "Forest", "Compass", "Anchor", "Horizon"]
-            w = [secrets.choice(words) for _ in range(3)]
-            st.code(f"{w[0]}-{w[1]}-{w[2]}-{secrets.randbelow(900) + 100}", language="text")
-
-with tab5:
-    for tip in t["tips"]:
-        st.markdown(tip)
-
-st.divider()
-st.caption("🧭 Sage Browsing • Built by Prince")
+    st.markdown("##### Fraud Report Generator")
+    scam_num = st.text_input("Suspect Phone Number", placeholder="+243...")
+    scam_net = st.selectbox("Network", ["Airtel Money", "Vodacom M-Pesa", "Orange Money", "Africell", "Other"])
+    tx_id = st.text_input("Transaction ID / Amount", placeholder="e.g., PP261231.1845 — 50 USD")
+    if st.button("Create Fraud Report", key="rep_btn"):
+        now_str = datetime.now(ZoneInfo("Africa/Lubumbashi")).strftime("%Y-%m-%d %H:%M CAT")
