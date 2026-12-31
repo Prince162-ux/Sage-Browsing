@@ -8,7 +8,7 @@ from streamlit_js_eval import get_geolocation
 st.set_page_config(page_title="Sage", layout="centered")
 st.markdown("""<style>
 #MainMenu, footer {visibility: hidden;}
-.block-container {max-width: 700px; padding-top: 1.4rem; padding-bottom: 2rem;}
+.block-container {max-width: 680px; padding-top: 1.4rem; padding-bottom: 2rem;}
 .stButton > button, .stDownloadButton > button {width: 100%; background-color: #10B981; color: #052E16; font-weight: 700; border-radius: 8px; border: none; padding: 0.55rem 1rem;}
 .stButton > button:hover {background-color: #059669; color: #FFFFFF;}
 .card {background-color: #0F172A; border-left: 4px solid #10B981; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;}
@@ -20,8 +20,6 @@ PROF_PWD = "prof2026"
 def get_db():
     return {
         "roster": {"2026001": "Alice Mwamba", "2026002": "Jean-Luc Kasongo", "2026003": "Sarah Bahati", "2026004": "David Kabongo", "2026005": "Grace Amani"},
-        "course": "Algorithmique & Programmation",
-        "faculty": "ULPGL Goma - FSTA / Bac 1",
         "records": {}, "dates": [], "open": False, "lat": None, "lon": None, "max_m": 60
     }
 
@@ -42,106 +40,105 @@ c1, c2 = st.columns([2.5, 1])
 with c1: st.markdown("## <span style='color:#10B981'>Sage</span>", unsafe_allow_html=True)
 with c2: lang = st.selectbox("Lang", ["Français", "English"], label_visibility="collapsed")
 FR = (lang == "Français")
-st.caption(f"**{db['faculty']}** — {db['course']}")
 
-tab1, tab2 = st.tabs(["Présence Auditoire" if FR else "Auditorium Presence", "Scanner SMS & Liens" if FR else "SMS & Link Scanner"])
+tab1, tab2, tab3 = st.tabs([
+    "Présence" if FR else "Presence",
+    "Scanner SMS & Liens" if FR else "SMS & Link Scanner",
+    "Sécurité" if FR else "Security"
+])
 
 with tab1:
-    t_stu, t_prof = st.tabs(["Étudiant (Pointer)" if FR else "Student Check-In", "Enseignant / Fiche" if FR else "Professor / Sheet"])
+    t_stu, t_prof = st.tabs(["Étudiant" if FR else "Student", "Enseignant / Fiche" if FR else "Professor / Sheet"])
     with t_stu:
         st.caption(f"Date : **{today}**")
         if not db["open"]:
-            st.warning("L'appel est FERMÉ. Attendez l'ouverture par l'enseignant." if FR else "Check-in is CLOSED. Wait for the professor.")
+            st.warning("L'appel est fermé." if FR else "Check-in is closed.")
         else:
             loc = get_geolocation(component_key="stu_gps")
             if not loc or "coords" not in loc:
-                st.info("Autorisez le GPS pour confirmer votre présence." if FR else "Allow GPS to verify your presence.")
+                st.info("Autorisez le GPS pour pointer." if FR else "Allow GPS to check in.")
             else:
                 d = get_dist(db["lat"], db["lon"], loc["coords"]["latitude"], loc["coords"]["longitude"])
                 if d > db["max_m"]:
                     st.error(f"Vous êtes à {int(d)}m (limite : {db['max_m']}m)." if FR else f"You are {int(d)}m away (limit: {db['max_m']}m).")
                 else:
-                    mat = st.text_input("Numéro Matricule :" if FR else "Matricule ID:").strip()
+                    mat = st.text_input("Matricule :" if FR else "Student ID:").strip()
                     if mat in db["roster"]:
-                        st.success(f"{'Étudiant(e)' if FR else 'Student'}: **{db['roster'][mat]}**")
+                        st.success(f"**{db['roster'][mat]}**")
                         code_in = st.text_input("Code à 4 chiffres :" if FR else "4-Digit Code:", max_chars=4).strip()
-                        if st.button("Valider ma présence (V)" if FR else "Mark Presence (V)"):
+                        if st.button("Pointer (V)" if FR else "Mark (V)"):
                             if code_in not in [get_code(0), get_code(-1)]:
-                                st.error("Code incorrect ou expiré." if FR else "Invalid or expired code.")
+                                st.error("Code invalide ou expiré." if FR else "Invalid or expired code.")
                             elif today in db["records"].get(mat, {}):
                                 st.info("Déjà pointé (V) aujourd'hui." if FR else "Already marked (V) today.")
                             else:
                                 db["records"].setdefault(mat, {})[today] = "V"
-                                st.success(f"Présence confirmée (V) : **{db['roster'][mat]}**" if FR else f"Presence confirmed (V): **{db['roster'][mat]}**")
+                                st.success(f"Présence confirmée (V) : **{db['roster'][mat]}**" if FR else f"Marked (V): **{db['roster'][mat]}**")
                     elif mat:
-                        st.error("Matricule introuvable." if FR else "Matricule not found.")
+                        st.error("Matricule introuvable." if FR else "ID not found.")
 
     with t_prof:
-        if st.text_input("Mot de passe Enseignant :" if FR else "Professor Password:", type="password") == PROF_PWD:
-            with st.expander("Paramètres du Cours & Liste (CSV)" if FR else "Course Settings & Roster (CSV)"):
-                db["faculty"] = st.text_input("Institution / Faculté :", value=db["faculty"])
-                db["course"] = st.text_input("Intitulé du Cours :" if FR else "Course Title:", value=db["course"])
-                db["max_m"] = st.slider("Rayon GPS (m) :" if FR else "GPS Radius (m):", 20, 150, db["max_m"])
-                up_r = st.file_uploader("Importer liste (CSV : Matricule, Name)", type=["csv"], key="r_csv")
+        if st.text_input("Mot de passe :" if FR else "Password:", type="password") == PROF_PWD:
+            st.markdown(f"<div class='card'>{'Code en direct (10s)' if FR else 'Live Code (10s)'}:<br><span style='font-size:2.3rem;font-weight:bold;color:#10B981'>{get_code()}</span></div>", unsafe_allow_html=True)
+            if st.button("Actualiser le code" if FR else "Refresh Code"): st.rerun()
+
+            p_loc = get_geolocation(component_key="prof_gps")
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("Ouvrir (GPS)" if FR else "Open (GPS)"):
+                    if p_loc and "coords" in p_loc:
+                        db["lat"], db["lon"], db["open"] = p_loc["coords"]["latitude"], p_loc["coords"]["longitude"], True
+                        if today not in db["dates"]: db["dates"].append(today)
+                        st.success("Appel ouvert." if FR else "Check-in open.")
+                    else: st.error("Autorisez le GPS." if FR else "Allow GPS first.")
+            with col2:
+                if st.button("Fermer" if FR else "Close"):
+                    db["open"] = False
+                    st.warning("Appel fermé." if FR else "Check-in closed.")
+
+            with st.expander("Importer Liste ou Historique (CSV)" if FR else "Upload Roster or History (CSV)"):
+                up_r = st.file_uploader("Liste étudiants (CSV : Matricule, Name)", type=["csv"], key="r_csv")
                 if up_r is not None:
                     rdf = pd.read_csv(up_r, dtype=str)
                     if "Matricule" in rdf.columns and "Name" in rdf.columns:
                         db["roster"] = {str(r["Matricule"]).strip(): str(r["Name"]).strip() for _, r in rdf.iterrows() if pd.notna(r["Matricule"])}
                         st.success(f"{len(db['roster'])} étudiants chargés.")
-
-            st.markdown(f"<div class='card'>{'Code en direct (10s)' if FR else 'Live Code (10s)'}:<br><span style='font-size:2.3rem;font-weight:bold;color:#10B981'>{get_code()}</span></div>", unsafe_allow_html=True)
-            if st.button("Actualiser le code" if FR else "Refresh Code"): st.rerun()
-
-            p_loc = get_geolocation(component_key="prof_gps")
-            c1, c2 = st.columns(2)
-            with c1:
-                if st.button("Ouvrir l'appel (GPS)" if FR else "Open Check-In (GPS)"):
-                    if p_loc and "coords" in p_loc:
-                        db["lat"], db["lon"], db["open"] = p_loc["coords"]["latitude"], p_loc["coords"]["longitude"], True
-                        if today not in db["dates"]: db["dates"].append(today)
-                        st.success("Appel OUVERT." if FR else "Check-in OPEN.")
-                    else: st.error("Autorisez le GPS d'abord." if FR else "Allow GPS first.")
-            with c2:
-                if st.button("Fermer l'appel" if FR else "Close Check-In"):
-                    db["open"] = False
-                    st.warning("Appel FERMÉ." if FR else "Check-in CLOSED.")
-
-            up_h = st.file_uploader("Restaurer séances précédentes (CSV)" if FR else "Restore Previous Sessions (CSV)", type=["csv"], key="h_csv")
-            if up_h is not None:
-                odf = pd.read_csv(up_h, dtype=str)
-                dcols = [c for c in odf.columns if c not in {"Matricule", "Nom / Name", "Total (V)", "Présence %", "Statut"}]
-                for dt in dcols:
-                    if dt not in db["dates"]: db["dates"].append(dt)
-                db["dates"].sort()
-                for _, r in odf.iterrows():
-                    mid = str(r["Matricule"]).strip()
+                up_h = st.file_uploader("Restaurer fiche précédente (CSV)", type=["csv"], key="h_csv")
+                if up_h is not None:
+                    odf = pd.read_csv(up_h, dtype=str)
+                    dcols = [c for c in odf.columns if c not in {"Matricule", "Nom", "Total", "Présence %"}]
                     for dt in dcols:
-                        if r.get(dt) == "V": db["records"].setdefault(mid, {})[dt] = "V"
-                st.success("Historique restauré.")
+                        if dt not in db["dates"]: db["dates"].append(dt)
+                    db["dates"].sort()
+                    for _, r in odf.iterrows():
+                        mid = str(r["Matricule"]).strip()
+                        for dt in dcols:
+                            if r.get(dt) == "V": db["records"].setdefault(mid, {})[dt] = "V"
+                    st.success("Historique restauré.")
 
             dates = sorted(db["dates"]) if db["dates"] else [today]
             n_sess, rows, tot_v, pres_today = len(dates), [], 0, 0
             for mat, name in db["roster"].items():
-                row, v = {"Matricule": mat, "Nom / Name": name}, 0
+                row, v = {"Matricule": mat, "Nom": name}, 0
                 for dt in dates:
                     mk = db["records"].get(mat, {}).get(dt, "X")
                     row[dt] = mk
                     if mk == "V": v += 1
                 if row[dates[-1]] == "V": pres_today += 1
                 tot_v += v
-                pct = round((v / n_sess) * 100, 1)
-                row["Total (V)"], row["Présence %"], row["Statut"] = f"{v}/{n_sess}", f"{pct}%", ("Admis" if pct >= 75.0 else "Refusé (<75%)")
+                row["Total"] = f"{v}/{n_sess}"
+                row["Présence %"] = f"{round((v / n_sess) * 100, 1)}%"
                 rows.append(row)
 
             n_stu = max(len(db["roster"]), 1)
-            st.markdown(f"<div class='card'><b>{db['faculty']}</b> — {db['course']}<br>Début : {dates[0]} | Séances : {n_sess}<br>Aujourd'hui : <span style='color:#10B981;font-weight:bold'>{round((pres_today/n_stu)*100,1)}%</span> ({pres_today}/{len(db['roster'])}) | Taux global : <span style='color:#10B981;font-weight:bold'>{round((tot_v/(n_stu*n_sess))*100,1)}%</span></div>", unsafe_allow_html=True)
+            st.markdown(f"<div class='card'>Début : {dates[0]} | Séances : {n_sess}<br>Aujourd'hui : <span style='color:#10B981;font-weight:bold'>{round((pres_today/n_stu)*100,1)}%</span> ({pres_today}/{len(db['roster'])}) | Global : <span style='color:#10B981;font-weight:bold'>{round((tot_v/(n_stu*n_sess))*100,1)}%</span></div>", unsafe_allow_html=True)
             df = pd.DataFrame(rows)
             st.dataframe(df, use_container_width=True, hide_index=True)
-            st.download_button("Télécharger la Fiche Sage (CSV)" if FR else "Download Sage Sheet (CSV)", df.to_csv(index=False).encode("utf-8-sig"), f"Sage_Presence_{today}.csv", "text/csv")
+            st.download_button("Télécharger la Fiche (CSV)" if FR else "Download Sheet (CSV)", df.to_csv(index=False).encode("utf-8-sig"), f"Sage_{today}.csv", "text/csv")
 
 with tab2:
-    txt = st.text_area("SMS ou Lien", placeholder="Collez un SMS ou un lien web à vérifier..." if FR else "Paste an SMS or web link...", height=110, label_visibility="collapsed").strip()
-    if st.button("Analyser" if FR else "Scan Now") and txt:
+    txt = st.text_area("SMS ou Lien", placeholder="Collez un SMS ou un lien..." if FR else "Paste an SMS or link...", height=100, label_visibility="collapsed").strip()
+    if st.button("Analyser" if FR else "Scan") and txt:
         m = txt.lower()
         rules = [
             (["pin", "code secret", "namba ya siri", "umubare w'ibanga"], "Demande votre code PIN secret." if FR else "Asks for your secret PIN."),
@@ -151,4 +148,16 @@ with tab2:
         ]
         flags = [msg for keys, msg in rules if any(k in m for k in keys)]
         if flags:
-            st.warning("Contenu suspect détecté :" if FR else "Suspicious content detected:")
+            st.warning("Contenu suspect :" if FR else "Suspicious content:")
+            for f in flags: st.write(f"- {f}")
+        else:
+            st.success("Aucun signe d'arnaque." if FR else "No obvious scam signs.")
+
+with tab3:
+    tips = [
+        ("Double authentification (2FA)", "Activez la validation en 2 étapes sur WhatsApp, Gmail et Facebook pour bloquer les pirates."),
+        ("Code PIN Mobile Money", "Ne partagez jamais votre code PIN M-Pesa, Airtel ou Orange, même avec un soi-disant agent."),
+        ("Liens suspects (Phishing)", "Ne cliquez pas sur les liens raccourcis (bit.ly) promettant des gains, bourses ou emplois urgents."),
+        ("Wi-Fi Public & Téléphone", "Évitez les paiements sur Wi-Fi public ouvert et verrouillez toujours votre écran.")
+    ] if FR else [
+        ("Two-Factor Authentication (2FA)", "Enable 2FA on WhatsApp, Gmail, and social media to stop account takeovers."),
