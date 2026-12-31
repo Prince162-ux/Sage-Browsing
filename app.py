@@ -23,21 +23,8 @@ PROF_PWD = "prof2026"
 @st.cache_resource
 def get_db():
     return {
-        "roster": {
-            "2026001": "Alice Mwamba",
-            "2026002": "Jean-Luc Kasongo",
-            "2026003": "Sarah Bahati",
-            "2026004": "David Kabongo",
-            "2026005": "Grace Amani",
-        },
-        "records": {},
-        "used_dev": {},
-        "dates": [],
-        "open": False,
-        "lat": None,
-        "lon": None,
-        "max_m": 60,
-        "slots": {},
+        "roster": {"2026001": "Alice Mwamba", "2026002": "Jean-Luc Kasongo", "2026003": "Sarah Bahati", "2026004": "David Kabongo", "2026005": "Grace Amani"},
+        "records": {}, "used_dev": {}, "dates": [], "open": False, "lat": None, "lon": None, "max_m": 60, "slots": {},
     }
 
 db = get_db()
@@ -57,17 +44,12 @@ def get_dist(lat1, lon1, lat2, lon2):
 
 c1, c2 = st.columns([2.5, 1])
 with c1:
-    st.subheader(":green[SAGE] - Créé par Prince")
+    st.markdown("<h3 style='margin:0;'><span style='color:#10B981;'>SAGE</span> <small style='font-size:0.75rem; color:#94A3B8; font-weight:400;'>- Créé par Prince</small></h3>", unsafe_allow_html=True)
 with c2:
     lang = st.selectbox("Lang", ["Français", "English"], label_visibility="collapsed")
 FR = lang == "Français"
 
-tab1, tab2, tab3, tab4 = st.tabs([
-    "Présence" if FR else "Presence",
-    "Charge" if FR else "Charging",
-    "SMS & Liens" if FR else "SMS & Links",
-    "Sécurité" if FR else "Security",
-])
+tab1, tab2, tab3, tab4 = st.tabs(["Présence" if FR else "Presence", "Charge" if FR else "Charging", "SMS & Liens" if FR else "SMS & Links", "Sécurité" if FR else "Security"])
 
 with tab1:
     t_stu, t_prof = st.tabs(["Étudiant" if FR else "Student", "Enseignant" if FR else "Professor"])
@@ -98,16 +80,12 @@ with tab1:
                             elif today in db["records"].get(mat, {}):
                                 st.info("Déjà pointé (V)." if FR else "Already marked (V).")
                             else:
-                                streamlit_js_eval(
-                                    js_expressions="navigator.credentials ? navigator.credentials.create({publicKey:{challenge:new Uint8Array(16),rp:{name:'Sage'},user:{id:new Uint8Array(8),name:'u',displayName:'u'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'}}}).then(()=>'OK').catch(()=>'NO') : 'NO'",
-                                    key=f"b_{mat}_{int(time.time())}",
-                                )
+                                streamlit_js_eval(js_expressions="navigator.credentials ? navigator.credentials.create({publicKey:{challenge:new Uint8Array(16),rp:{name:'Sage'},user:{id:new Uint8Array(8),name:'u',displayName:'u'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'}}}).then(()=>'OK').catch(()=>'NO') : 'NO'", key=f"b_{mat}_{int(time.time())}")
                                 db["records"].setdefault(mat, {})[today] = "V"
                                 db["used_dev"].setdefault(today, {})[dh] = mat
                                 st.success(f"Présence confirmée (V) : **{db['roster'][mat]}**")
                     elif mat:
                         st.error("Matricule inconnu." if FR else "Unknown ID.")
-
     with t_prof:
         if st.text_input("Mot de passe :" if FR else "Password:", type="password") == PROF_PWD:
             st.info(f"{'Code en direct (10s)' if FR else 'Live Code (10s)'} : **{get_code()}**")
@@ -118,9 +96,7 @@ with tab1:
             with c1:
                 if st.button("Ouvrir (GPS)" if FR else "Open (GPS)"):
                     if p_loc and "coords" in p_loc:
-                        db["lat"] = p_loc["coords"]["latitude"]
-                        db["lon"] = p_loc["coords"]["longitude"]
-                        db["open"] = True
+                        db["lat"], db["lon"], db["open"] = p_loc["coords"]["latitude"], p_loc["coords"]["longitude"], True
                         if today not in db["dates"]:
                             db["dates"].append(today)
                         st.success("Ouvert." if FR else "Open.")
@@ -136,16 +112,11 @@ with tab1:
                 if up_r:
                     rdf = pd.read_csv(up_r, dtype=str)
                     if {"Matricule", "Name"}.issubset(rdf.columns):
-                        db["roster"] = {
-                            str(r["Matricule"]).strip(): str(r["Name"]).strip()
-                            for _, r in rdf.iterrows()
-                            if pd.notna(r["Matricule"])
-                        }
+                        db["roster"] = {str(r["Matricule"]).strip(): str(r["Name"]).strip() for _, r in rdf.iterrows() if pd.notna(r["Matricule"])}
                 up_h = st.file_uploader("Ancienne fiche (CSV)", type=["csv"], key="hc")
                 if up_h:
                     odf = pd.read_csv(up_h, dtype=str)
-                    skip_cols = {"Matricule", "Nom", "Total", "Présence %"}
-                    for dt in [c for c in odf.columns if c not in skip_cols]:
+                    for dt in [c for c in odf.columns if c not in {"Matricule", "Nom", "Total", "Présence %"}]:
                         if dt not in db["dates"]:
                             db["dates"].append(dt)
                         for _, r in odf.iterrows():
@@ -164,30 +135,16 @@ with tab1:
                 if row[dates[-1]] == "V":
                     pt += 1
                 tv += v
-                row["Total"] = f"{v}/{ns}"
-                row["Présence %"] = f"{round((v / ns) * 100, 1)}%"
+                row["Total"], row["Présence %"] = f"{v}/{ns}", f"{round((v / ns) * 100, 1)}%"
                 rows.append(row)
             nst = max(len(db["roster"]), 1)
-            today_pct = round((pt / nst) * 100, 1)
-            global_pct = round((tv / (nst * ns)) * 100, 1)
-            st.info(
-                f"Début : **{dates[0]}** | Séances : **{ns}** | Aujourd'hui : **{today_pct}%** | Global : **{global_pct}%**"
-            )
+            st.info(f"Début : **{dates[0]}** | Séances : **{ns}** | Aujourd'hui : **{round((pt / nst) * 100, 1)}%** | Global : **{round((tv / (nst * ns)) * 100, 1)}%**")
             df = pd.DataFrame(rows)
             st.dataframe(df, use_container_width=True, hide_index=True)
-            st.download_button(
-                "Télécharger Fiche (CSV)" if FR else "Download Sheet (CSV)",
-                df.to_csv(index=False).encode("utf-8-sig"),
-                f"Sage_{today}.csv",
-                "text/csv",
-            )
+            st.download_button("Télécharger Fiche (CSV)" if FR else "Download Sheet (CSV)", df.to_csv(index=False).encode("utf-8-sig"), f"Sage_{today}.csv", "text/csv")
 
 with tab2:
-    s1, s2, s3 = st.tabs([
-        "1. Dépôt" if FR else "1. Drop-Off",
-        "2. Retrait" if FR else "2. Pickup",
-        "3. Liste" if FR else "3. List",
-    ])
+    s1, s2, s3 = st.tabs(["1. Dépôt" if FR else "1. Drop-Off", "2. Retrait" if FR else "2. Pickup", "3. Liste" if FR else "3. List"])
     with s1:
         sl = st.text_input("Place / Prise :" if FR else "Slot #:", placeholder="Ex: P1").strip().upper()
         ow = st.text_input("Nom du client :" if FR else "Client Name:").strip()
@@ -200,4 +157,47 @@ with tab2:
             elif db["slots"].get(sl, {}).get("st") == "En charge":
                 st.error("Place déjà prise." if FR else "Slot busy.")
             else:
-                pin = f"{secrets.randbelow(9000) + 1000}"
+                pin = str(secrets.randbelow(9000) + 1000)
+                db["slots"][sl] = {"ow": ow, "ph": ph, "py": py, "pin": pin, "img": cam.getvalue(), "in": datetime.now(tz).strftime("%H:%M"), "out": "-", "st": "En charge"}
+                st.success(f"Place **{sl}** ({ow}) - Code secret (montrer sans parler) : **{pin}**")
+
+    with s2:
+        act = [k for k, v in db["slots"].items() if v["st"] == "En charge"]
+        if not act:
+            st.info("Aucun téléphone en charge." if FR else "No phones charging.")
+        else:
+            sel = st.selectbox("Choisir la place :" if FR else "Pick Slot:", act)
+            it = db["slots"][sel]
+            st.caption(f"{it['ph']} - {it['py']}")
+            ptry = st.text_input("Taper le code secret (****) :" if FR else "Type Secret Code (****):", type="password", max_chars=4).strip()
+            if ptry:
+                if ptry == it["pin"]:
+                    st.image(it["img"], caption=f"Client : {it['ow']}", width=220)
+                    if st.button("Valider le retrait" if FR else "Confirm Pickup"):
+                        it["out"], it["st"] = datetime.now(tz).strftime("%H:%M"), "Rendu"
+                        st.success("Téléphone rendu." if FR else "Phone returned.")
+                        st.rerun()
+                else:
+                    st.error("Code incorrect." if FR else "Wrong PIN.")
+
+    with s3:
+        if not db["slots"]:
+            st.info("Aucun enregistrement." if FR else "No records yet.")
+        else:
+            s_rows = [{"Place": k, "Client": v["ow"], "Téléphone": v["ph"], "Paiement": v["py"], "Entrée": v["in"], "Sortie": v["out"], "Statut": v["st"]} for k, v in db["slots"].items()]
+            st.dataframe(pd.DataFrame(s_rows), use_container_width=True, hide_index=True)
+
+with tab3:
+    msg = st.text_area("Coller le SMS ou le lien suspect :" if FR else "Paste suspicious SMS or link:")
+    if st.button("Vérifier" if FR else "Check"):
+        low = msg.lower()
+        flags = [w for w in ["http://", ".xyz", ".top", ".tk", "bit.ly", "pin", "code", "gagné", "urgent", "bloqué", "mot de passe", "password"] if w in low]
+        if not msg.strip():
+            st.warning("Collez un texte d'abord." if FR else "Paste text first.")
+        elif flags:
+            st.error(f"{'Attention - indices suspects :' if FR else 'Warning - suspicious signs:'} {', '.join(flags)}")
+        else:
+            st.success("Aucun signe évident d'arnaque détecté. Restez prudent." if FR else "No obvious scam signs found. Stay careful.")
+
+with tab4:
+    st.markdown("- **Code PIN & SMS :** Ne partagez jamais un code reçu par SMS ou votre code Mobile Money.\n- **Liens courts :** Méfiez-vous des liens inconnus qui demandent une connexion urgente.\n- **Appels inconnus :** Un opérateur officiel ne demande jamais votre mot de passe par téléphone." if FR else "- **PIN & SMS Codes:** Never share an SMS code or your Mobile Money PIN.\n- **Short Links:** Be careful with unknown links asking for an urgent login.\n- **Unknown Calls:** Official support never asks for your password over the phone.")
