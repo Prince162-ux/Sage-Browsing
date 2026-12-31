@@ -10,13 +10,12 @@ st.set_page_config(
     layout="centered"
 )
 
-# Clean Green & Dark Styling
 st.markdown("""
     <style>
     #MainMenu, footer, header {visibility: hidden;}
     .block-container {
-        max-width: 640px;
-        padding-top: 2rem;
+        max-width: 660px;
+        padding-top: 1.8rem;
         padding-bottom: 2.5rem;
     }
     .stButton > button {
@@ -27,7 +26,6 @@ st.markdown("""
         border-radius: 8px;
         font-weight: 600;
         padding: 0.6rem 1rem;
-        transition: background-color 0.2s ease;
     }
     .stButton > button:hover {
         background-color: #15803D;
@@ -48,27 +46,133 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# Header
-st.title("🧭 Sage Browsing")
-st.write("Check a link before you open it, see how long a password would take to crack, or create a safe one in seconds.")
+LANG = {
+    "English": {
+        "subtitle": "Check suspicious SMS & Mobile Money messages, inspect links, or create strong passwords.",
+        "tabs": ["📱 SMS / Mobile Money", "🔗 Check a Link", "🔐 Test Password", "✨ Create Password", "💡 Safety Habits"],
+        "sms_intro": "Paste a suspicious SMS or WhatsApp message (M-Pesa, Airtel Money, Orange Money, prizes, or bank alerts).",
+        "sms_placeholder": "Paste the message here...",
+        "sms_btn": "Check This Message",
+        "sms_empty": "Paste a message in the box above first.",
+        "sms_danger": "🚨 **High Risk — Likely a Scam Message!**",
+        "sms_safe": "✅ **No common scam tricks found**, though never share your PIN or OTP code with anyone.",
+        "link_intro": "Paste any link before opening it to spot hidden traps.",
+        "link_btn": "Check This Link",
+        "link_empty": "Paste a link in the box above first.",
+        "pwd_intro": "See how fast a hacker could guess a password (use a sample, never your real password).",
+        "pwd_btn": "Check Strength",
+        "pwd_empty": "Type a sample password above first.",
+        "gen_btn": "Create Safe Password",
+        "copy_hint": "Tap the copy icon on the right side of the box above.",
+        "tips": [
+            ("1. Never share your Mobile Money PIN or SMS code", "Real agents from M-Pesa, Airtel Money, or Orange Money will NEVER call or text asking for your PIN or verification code."),
+            ("2. Verify 'wrong transfer' texts in your real balance", "Scammers send fake SMS messages pretending they sent you money by mistake. Always dial your official USSD menu to check your real balance before sending anything back."),
+            ("3. Turn on 2-Step Verification (2FA)", "Protects your WhatsApp, email, and social accounts even if someone guesses your password.")
+        ]
+    },
+    "Français": {
+        "subtitle": "Vérifiez les SMS suspects et Mobile Money, analysez les liens ou créez des mots de passe sûrs.",
+        "tabs": ["📱 SMS / Mobile Money", "🔗 Vérifier un Lien", "🔐 Tester Mot de Passe", "✨ Créer Mot de Passe", "💡 Conseils"],
+        "sms_intro": "Collez un SMS ou message WhatsApp suspect (M-Pesa, Airtel Money, Orange Money, gain ou banque).",
+        "sms_placeholder": "Collez le message ici...",
+        "sms_btn": "Analyser ce Message",
+        "sms_empty": "Collez d'abord un message dans la case ci-dessus.",
+        "sms_danger": "🚨 **Danger Élevé — Forte probabilité d'arnaque !**",
+        "sms_safe": "✅ **Aucun piège évident détecté**, mais ne partagez jamais votre code PIN ou code SMS.",
+        "link_intro": "Collez un lien avant de l'ouvrir pour repérer les pièges.",
+        "link_btn": "Vérifier ce Lien",
+        "link_empty": "Collez d'abord un lien ci-dessus.",
+        "pwd_intro": "Voyez en combien de temps un pirate pourrait deviner un mot de passe (utilisez un exemple).",
+        "pwd_btn": "Vérifier la Force",
+        "pwd_empty": "Tapez d'abord un exemple de mot de passe.",
+        "gen_btn": "Générer un Mot de Passe",
+        "copy_hint": "Appuyez sur l'icône copier à droite de la case ci-dessus.",
+        "tips": [
+            ("1. Ne partagez jamais votre code PIN Mobile Money", "Les vrais agents M-Pesa, Airtel Money ou Orange Money ne vous demanderont JAMAIS votre code secret par appel ou SMS."),
+            ("2. Vérifiez toujours votre vrai solde", "Les arnaqueurs envoient de faux SMS de 'transfert par erreur'. Consultez toujours votre solde réel via le menu USSD officiel avant de renvoyer de l'argent."),
+            ("3. Activez la vérification en deux étapes (2FA)", "Protège votre WhatsApp et vos comptes même si quelqu'un trouve votre mot de passe.")
+        ]
+    },
+    "Kiswahili": {
+        "subtitle": "Kagua ujumbe wa Mobile Money na SMS za utapeli, chunguza viungo (links), au tengeneza nywila imara.",
+        "tabs": ["📱 SMS / Mobile Money", "🔗 Kagua Link", "🔐 Pima Nywila", "✨ Unda Nywila", "💡 Ushauri"],
+        "sms_intro": "Bandika ujumbe wa SMS au WhatsApp unaotilia shaka (M-Pesa, Airtel Money, Orange Money, au zawadi).",
+        "sms_placeholder": "Bandika ujumbe hapa...",
+        "sms_btn": "Kagua Ujumbe Huu",
+        "sms_empty": "Tafadhali bandika ujumbe kwenye kisanduku hapo juu kwanza.",
+        "sms_danger": "🚨 **Hatari Kubwa — Huu ni Ujumbe wa Utapeli!**",
+        "sms_safe": "✅ **Hakuna dalili za wazi za utapeli**, lakini usimpe mtu yeyote namba yako ya siri (PIN).",
+        "link_intro": "Bandika link kabla ya kuifungua ili kugundua mitego ya wadukuzi.",
+        "link_btn": "Kagua Link Hii",
+        "link_empty": "Bandika link hapo juu kwanza.",
+        "pwd_intro": "Ona ni kwa haraka gani mdukuzi anaweza kukisia nywila (tumia mfano, si nywila yako halisi).",
+        "pwd_btn": "Pima Nguvu ya Nywila",
+        "pwd_empty": "Andika mfano wa nywila hapo juu kwanza.",
+        "gen_btn": "Tengeneza Nywila Imara",
+        "copy_hint": "Bonyeza alama ya kunakili (copy) upande wa kulia hapo juu.",
+        "tips": [
+            ("1. Usitoe namba yako ya siri (PIN) ya Mobile Money", "Wahudumu halisi wa M-Pesa, Airtel Money, au Orange Money HAWATAWAHI kukuomba PIN yako kwa simu au SMS."),
+            ("2. Hakikisha salio lako halisi kabla ya kurudisha pesa", "Matapeli hutuma SMS bandia za 'umetumiwa pesa kimakosa'. Piga menu rasmi ya USSD kuangalia salio lako halisi kwanza."),
+            ("3. Washa ulinzi wa hatua mbili (2FA)", "Hulinda WhatsApp na akaunti zako hata kama mtu akijua nywila yako.")
+        ]
+    }
+}
 
-tab1, tab2, tab3, tab4 = st.tabs([
-    "🔗 Check a Link",
-    "🔐 Test a Password",
-    "✨ Create a Password",
-    "💡 Quick Habits"
-])
+col_title, col_lang = st.columns([2.2, 1])
+with col_title:
+    st.title("🧭 Sage Browsing")
+with col_lang:
+    st.write("")
+    selected_lang = st.selectbox("Language", ["English", "Français", "Kiswahili"], label_visibility="collapsed")
 
-# ==========================================
-# TAB 1: LINK CHECKER
-# ==========================================
+t = LANG[selected_lang]
+st.write(t["subtitle"])
+
+tab1, tab2, tab3, tab4, tab5 = st.tabs(t["tabs"])
+
 with tab1:
-    st.write("Paste any link from a message, email, or website to check for common traps.")
+    st.write(t["sms_intro"])
+    sms_text = st.text_area("Message", placeholder=t["sms_placeholder"], height=120, label_visibility="collapsed").strip()
+
+    if st.button(t["sms_btn"], key="btn_sms"):
+        if not sms_text:
+            st.info(t["sms_empty"])
+        else:
+            msg = sms_text.lower()
+            red_flags = []
+
+            pin_words = ["pin", "mot de passe", "code secret", "otp", "namba ya siri", "neno la siri", "code de vérification"]
+            if any(w in msg for w in pin_words):
+                red_flags.append("Asks for a **PIN, password, or secret verification code**.")
+
+            reversal_words = ["par erreur", "renvoyer", "rembourser", "kimakosa", "rudisha", "by mistake", "send back", "wrong number"]
+            if any(w in msg for w in reversal_words):
+                red_flags.append("Claims money was **sent by mistake** — check your real USSD balance before sending anything.")
+
+            urgent_words = ["bloqué", "suspendu", "itafungwa", "blocked", "suspended", "24h", "urgent", "félicitations", "hongera", "congratulations", "gagnant", "mshindi"]
+            if any(w in msg for w in urgent_words):
+                red_flags.append("Uses **fake urgency, account suspension threats, or lottery prizes**.")
+
+            if re.search(r"(\+243|08\d|09\d|07\d)\d{7}", msg):
+                red_flags.append("Contains a **regular personal phone number** instead of an official network sender.")
+
+            if "http://" in msg or "bit.ly" in msg or "tinyurl" in msg:
+                red_flags.append("Contains an **unencrypted or shortened link** inside the message.")
+
+            if red_flags:
+                st.error(t["sms_danger"])
+                for flag in red_flags:
+                    st.write(f"- {flag}")
+            else:
+                st.success(t["sms_safe"])
+
+with tab2:
+    st.write(t["link_intro"])
     link = st.text_input("Paste link here:", placeholder="https://example.com", label_visibility="collapsed").strip()
 
-    if st.button("Check This Link", key="btn_link"):
+    if st.button(t["link_btn"], key="btn_link"):
         if not link:
-            st.info("Paste a link in the box above first.")
+            st.info(t["link_empty"])
         else:
             url = link if "://" in link else "http://" + link
             parsed = urlparse(url.lower())
@@ -76,133 +180,11 @@ with tab1:
             warnings = []
 
             if parsed.scheme != "https":
-                warnings.append("**No HTTPS lock:** Data you type on this page is not encrypted.")
-
+                warnings.append("**No HTTPS lock:** Connection is not encrypted.")
             if "@" in parsed.netloc:
-                warnings.append("**Hidden redirect (`@`):** Browsers ignore everything before `@` and send you somewhere else.")
-
+                warnings.append("**Hidden redirect (`@`):** Hides the real destination website.")
             if re.match(r"^\d{1,3}(\.\d{1,3}){3}$", site):
-                warnings.append("**Raw IP address:** Real websites use a normal name instead of plain numbers.")
-
+                warnings.append("**Raw IP address:** Uses numbers instead of a real domain name.")
             if site in {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "cutt.ly", "is.gd", "rb.gy"}:
-                warnings.append("**Shortened link:** Hides the real destination website until you click it.")
-
+                warnings.append("**Shortened link:** Hides the final destination until clicked.")
             if site.count(".") >= 3:
-                warnings.append("**Extra subdomains:** Scammers often stack extra words before the real website name.")
-
-            fakes = ["g00gle", "paypa1", "faceb00k", "amaz0n", "micr0soft", "netfl1x", "free-gift", "verify-account", "secure-login"]
-            if any(word in site for word in fakes):
-                warnings.append("**Lookalike address:** Uses altered spelling or urgent words common in scam links.")
-            elif "-" in site:
-                warnings.append("**Hyphen in website name:** Check the spelling carefully to make sure it is the official site.")
-
-            if warnings:
-                st.error(f"⚠️ **Be careful with `{site or link}`:**")
-                for w in warnings:
-                    st.write(f"- {w}")
-            else:
-                st.success(f"✅ **`{site}` looks clean!**")
-                st.caption("It uses HTTPS and passed basic safety checks. Always double-check the spelling before logging in.")
-
-# ==========================================
-# TAB 2: PASSWORD TESTER + CRACK TIME ESTIMATE
-# ==========================================
-with tab2:
-    st.write("See how fast a hacker's computer could guess a password.")
-    pwd = st.text_input("Sample password:", type="password", placeholder="Type a sample password...", label_visibility="collapsed")
-    st.caption("Privacy note: Never test your real bank, mobile money, or email password—use a similar example.")
-
-    if st.button("Check Strength", key="btn_pwd"):
-        if not pwd:
-            st.info("Type a sample password above first.")
-        else:
-            common = {"123456", "password", "12345678", "qwerty", "abc123", "111111", "admin", "letmein", "welcome", "iloveyou"}
-            tips = []
-
-            if pwd.lower() in common:
-                st.error("🚨 **Very Weak — Cracked Instantly**")
-                st.write("This password is on every hacker's automatic guessing list.")
-            else:
-                has_upper = any(c.isupper() for c in pwd)
-                has_lower = any(c.islower() for c in pwd)
-                has_digit = any(c.isdigit() for c in pwd)
-                has_symbol = any(c in string.punctuation for c in pwd)
-
-                variety = sum([has_upper, has_lower, has_digit, has_symbol])
-
-                if not has_upper:
-                    tips.append("Add at least one capital letter (`A–Z`).")
-                if not has_lower:
-                    tips.append("Add lowercase letters (`a–z`).")
-                if not has_digit:
-                    tips.append("Add a few numbers (`0–9`).")
-                if not has_symbol:
-                    tips.append("Add a symbol like `!`, `@`, `#`, or `$`.")
-                if len(pwd) < 12:
-                    tips.append("Make it at least **12 characters** long.")
-
-                if len(pwd) < 8 or variety <= 1:
-                    st.error("⚠️ **Weak — Cracked in Seconds to Minutes**")
-                elif len(pwd) < 12 or variety <= 2:
-                    st.warning("🟡 **Fair — Cracked in a Few Days or Weeks**")
-                else:
-                    st.success("💪 **Strong — Would Take Centuries to Guess**")
-
-                if tips:
-                    st.write("**How to make it stronger:**")
-                    for t in tips:
-                        st.write(f"- {t}")
-
-# ==========================================
-# TAB 3: PASSWORD & PASSPHRASE GENERATOR
-# ==========================================
-with tab3:
-    style = st.radio(
-        "Choose what kind of password you want:",
-        ["Random Characters (Maximum Strength)", "Memorable Words (Easy to Type)"],
-        horizontal=True
-    )
-
-    if style == "Random Characters (Maximum Strength)":
-        length = st.slider("Password length:", 10, 22, 14)
-        if st.button("Create Safe Password", key="btn_gen_rand"):
-            chars = string.ascii_letters + string.digits + "!@#$%&*"
-            new_pwd = "".join(secrets.choice(chars) for _ in range(length))
-            st.code(new_pwd, language="text")
-            st.caption("Tap the copy icon on the right side of the box above.")
-    else:
-        st.write("Combines three random words with a number—very hard to crack, easy for you to remember.")
-        if st.button("Create Memorable Passphrase", key="btn_gen_words"):
-            words = [
-                "River", "Tiger", "Falcon", "Cedar", "Silver", "Ocean", "Summit",
-                "Bridge", "Lantern", "Canyon", "Harbor", "Forest", "Pebble", "Thunder",
-                "Meadow", "Compass", "Anchor", "Glacier", "Breeze", "Horizon"
-            ]
-            chosen = [secrets.choice(words) for _ in range(3)]
-            number = secrets.randbelow(900) + 100
-            passphrase = f"{chosen[0]}-{chosen[1]}-{chosen[2]}-{number}"
-            st.code(passphrase, language="text")
-            st.caption("Tap the copy icon on the right side of the box above.")
-
-# ==========================================
-# TAB 4: SIMPLE HABITS THAT STOP HACKERS
-# ==========================================
-with tab4:
-    st.markdown("""
-    <div class="tip-box">
-        <strong>1. Turn on 2-Step Verification (2FA)</strong><br>
-        Even if someone steals your password, they still cannot enter your account without the code sent to your phone.
-    </div>
-    <div class="tip-box">
-        <strong>2. Never reuse your main password</strong><br>
-        Keep a unique password for your email, banking, and mobile money so one leaked app never puts your money at risk.
-    </div>
-    <div class="tip-box">
-        <strong>3. Read links right before the first "/"</strong><br>
-        In <code>https://verify-user.net</code>, the real site is <code>verify-user.net</code>—always check the name right before the first single slash.
-    </div>
-    """, unsafe_allow_html=True)
-
-# Footer
-st.divider()
-st.caption("🧭 Sage Browsing • Built by Prince")
