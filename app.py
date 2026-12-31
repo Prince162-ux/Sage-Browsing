@@ -129,25 +129,8 @@ with tab1:
             st.dataframe(df, use_container_width=True, hide_index=True)
             st.download_button("Télécharger Fiche (CSV)" if FR else "Download Sheet (CSV)", df.to_csv(index=False).encode("utf-8-sig"), f"Sage_{today}.csv", "text/csv")
 
-with tab2:
-    s1, s2, s3 = st.tabs(["1. Dépôt" if FR else "1. Drop-Off", "2. Retrait" if FR else "2. Pickup", "3. Liste" if FR else "3. List"])
-    with s1:
-        sl = st.text_input("Place / Prise :" if FR else "Slot #:", placeholder="Ex: P1").strip().upper()
-        ow = st.text_input("Nom du client :" if FR else "Client Name:").strip()
-        ph = st.text_input("Téléphone :" if FR else "Phone:", placeholder="Ex: Tecno Bleu").strip()
-        py = st.selectbox("Paiement :" if FR else "Payment:", ["Payé", "À payer"] if FR else ["Paid", "Unpaid"])
-        cam = st.camera_input("Photo du client" if FR else "Client Photo")
-        if st.button("Donner le code" if FR else "Give Code"):
-            if not sl or not ow or not cam:
-                st.error("Mettez la place, le nom et la photo." if FR else "Add slot, name, and photo.")
-            elif db["slots"].get(sl, {}).get("st") == "En charge":
-                st.error("Place déjà prise." if FR else "Slot busy.")
-            else:
-                pin = f"{secrets.randbelow(9000)+1000}"
-                db["slots"][sl] = {"ow": ow, "ph": ph, "py": py, "pin": pin, "img": cam.getvalue(), "in": datetime.now(tz).strftime("%H:%M"), "out": "-", "st": "En charge"}
-                st.success(f"Place **{sl}** ({ow}) — Code secret (montrer sans parler) : **{pin}**")
-
-    with s2:
+Code (••••):", type="password", max_chars=4).strip()
+with s2:
         act = [k for k, v in db["slots"].items() if v["st"] == "En charge"]
         if not act:
             st.info("Aucun téléphone en charge." if FR else "No phones charging.")
@@ -156,4 +139,46 @@ with tab2:
             it = db["slots"][sel]
             st.caption(f"{it['ph']} — {it['py']}")
             ptry = st.text_input("Taper le code secret (••••) :" if FR else "Type Secret Code (••••):", type="password", max_chars=4).strip()
+            if ptry:
+                if ptry == it["pin"]:
+                    st.image(it["img"], caption=f"Client : {it['ow']}", width=220)
+                    if st.button("Valider le retrait" if FR else "Confirm Pickup"):
+                        it["out"] = datetime.now(tz).strftime("%H:%M")
+                        it["st"] = "Rendu"
+                        st.success("Téléphone rendu." if FR else "Phone returned.")
+                        st.rerun()
+                else:
+                    st.error("Code incorrect." if FR else "Wrong PIN.")
+
+    with s3:
+        if not db["slots"]:
+            st.info("Aucun enregistrement." if FR else "No records yet.")
+        else:
+            s_rows = [{"Place": k, "Client": v["ow"], "Téléphone": v["ph"], "Paiement": v["py"], "Entrée": v["in"], "Sortie": v["out"], "Statut": v["st"]} for k, v in db["slots"].items()]
+            st.dataframe(pd.DataFrame(s_rows), use_container_width=True, hide_index=True)
+
+with tab3:
+    msg = st.text_area("Coller le SMS ou le lien suspect :" if FR else "Paste suspicious SMS or link:")
+    if st.button("Vérifier" if FR else "Check"):
+        low = msg.lower()
+        flags = [w for w in ["http://", ".xyz", ".top", ".tk", "bit.ly", "pin", "code", "gagné", "urgent", "bloqué", "mot de passe", "password"] if w in low]
+        if not msg.strip():
+            st.warning("Collez un texte d'abord." if FR else "Paste text first.")
+        elif flags:
+            st.error(f"{'Attention — indices suspects :' if FR else 'Warning — suspicious signs:'} {', '.join(flags)}")
+        else:
+            st.success("Aucun signe évident d'arnaque détecté. Restez prudent." if FR else "No obvious scam signs found. Stay careful.")
+
+with tab4:
+    st.markdown("""
+    - **Code PIN & SMS :** Ne partagez jamais un code reçu par SMS ou votre code Mobile Money.
+    - **Liens courts :** Méfiez-vous des liens inconnus qui demandent une connexion urgente.
+    - **Appels inconnus :** Un opérateur officiel ne demande jamais votre mot de passe par téléphone.
+    """ if FR else """
+    - **PIN & SMS Codes:** Never share an SMS code or your Mobile Money PIN.
+    - **Short Links:** Be careful with unknown links asking for an urgent login.
+    - **Unknown Calls:** Official support never asks for your password over the phone.
+    """)
+Utilisez le code avec précaution.
+
             if ptry:
