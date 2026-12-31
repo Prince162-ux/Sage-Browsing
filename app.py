@@ -10,11 +10,10 @@ st.markdown("""<style>
 #MainMenu, footer {visibility: hidden;}
 .stApp {background-color: #060A12; color: #F1F5F9;}
 .block-container {max-width: 680px; padding-top: 1.5rem; padding-bottom: 2rem;}
-.stButton > button, .stDownloadButton > button {width: 100%; background-color: #059669; color: #FFFFFF; font-weight: 700; border-radius: 6px; border: 1px solid #10B981; padding: 0.6rem 1rem; letter-spacing: 0.3px;}
+.stButton > button, .stDownloadButton > button {width: 100%; background-color: #059669; color: #FFFFFF; font-weight: 700; border-radius: 6px; border: 1px solid #10B981; padding: 0.6rem 1rem;}
 .stButton > button:hover, .stDownloadButton > button:hover {background-color: #047857; border-color: #34D399; color: #FFFFFF;}
 .card {background-color: #0D1526; border: 1px solid #1E293B; border-left: 4px solid #059669; padding: 1.1rem; border-radius: 6px; margin-bottom: 1rem; color: #E2E8F0;}
-.stTabs [data-baseweb="tab-list"] {gap: 8px; border-bottom: 1px solid #1E293B;}
-.stTabs [data-baseweb="tab"] {background-color: #0D1526; border-radius: 6px 6px 0 0; color: #94A3B8; font-weight: 600; padding: 0.5rem 1rem;}
+.stTabs [data-baseweb="tab"] {background-color: #0D1526; border-radius: 6px 6px 0 0; color: #94A3B8; font-weight: 600;}
 .stTabs [aria-selected="true"] {background-color: #064E3B !important; color: #FFFFFF !important; border-bottom: 2px solid #10B981 !important;}
 </style>""", unsafe_allow_html=True)
 
@@ -41,8 +40,10 @@ def get_dist(lat1, lon1, lat2, lon2):
     return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 c1, c2 = st.columns([2.5, 1])
-with c1: st.markdown("## <span style='color:#10B981;letter-spacing:1px'>SAGE</span>", unsafe_allow_html=True)
-with c2: lang = st.selectbox("Lang", ["Français", "English"], label_visibility="collapsed")
+with c1:
+    st.markdown("## <span style='color:#10B981;letter-spacing:1px'>SAGE</span> <span style='font-size:0.85rem;color:#64748B;font-weight:normal'>• Créé par Prince</span>", unsafe_allow_html=True)
+with c2:
+    lang = st.selectbox("Lang", ["Français", "English"], label_visibility="collapsed")
 FR = (lang == "Français")
 
 tab1, tab2, tab3 = st.tabs(["Présence" if FR else "Presence", "Scanner SMS & Liens" if FR else "SMS & Link Scanner", "Sécurité" if FR else "Security"])
