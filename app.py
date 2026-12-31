@@ -41,11 +41,7 @@ with c1: st.markdown("## <span style='color:#10B981'>Sage</span>", unsafe_allow_
 with c2: lang = st.selectbox("Lang", ["Français", "English"], label_visibility="collapsed")
 FR = (lang == "Français")
 
-tab1, tab2, tab3 = st.tabs([
-    "Présence" if FR else "Presence",
-    "Scanner SMS & Liens" if FR else "SMS & Link Scanner",
-    "Sécurité" if FR else "Security"
-])
+tab1, tab2, tab3 = st.tabs(["Présence" if FR else "Presence", "Scanner SMS & Liens" if FR else "SMS & Link Scanner", "Sécurité" if FR else "Security"])
 
 with tab1:
     t_stu, t_prof = st.tabs(["Étudiant" if FR else "Student", "Enseignant / Fiche" if FR else "Professor / Sheet"])
@@ -155,9 +151,11 @@ with tab2:
 
 with tab3:
     tips = [
-        ("Double authentification (2FA)", "Activez la validation en 2 étapes sur WhatsApp, Gmail et Facebook pour bloquer les pirates."),
-        ("Code PIN Mobile Money", "Ne partagez jamais votre code PIN M-Pesa, Airtel ou Orange, même avec un soi-disant agent."),
-        ("Liens suspects (Phishing)", "Ne cliquez pas sur les liens raccourcis (bit.ly) promettant des gains, bourses ou emplois urgents."),
-        ("Wi-Fi Public & Téléphone", "Évitez les paiements sur Wi-Fi public ouvert et verrouillez toujours votre écran.")
+        ("Double authentification (2FA)", "Activez la validation en 2 étapes sur WhatsApp, Gmail et Facebook."),
+        ("Code PIN Mobile Money", "Ne donnez jamais votre code PIN M-Pesa, Airtel ou Orange à personne."),
+        ("Liens suspects (Phishing)", "Évitez les liens raccourcis (bit.ly) promettant des gains ou emplois rapides."),
+        ("Wi-Fi Public", "Évitez les opérations sensibles sur un Wi-Fi public ouvert.")
     ] if FR else [
-        ("Two-Factor Authentication (2FA)", "Enable 2FA on WhatsApp, Gmail, and social media to stop account takeovers."),
+        ("Two-Factor Authentication (2FA)", "Enable 2FA on WhatsApp, Gmail, and social media."),
+        ("Mobile Money PIN Safety", "Never share your Mobile Money PIN or approve unexpected prompts."),
+        ("Phishing Links", "Avoid shortened links promising urgent prizes or easy money."),
