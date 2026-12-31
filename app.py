@@ -20,18 +20,13 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-COORDS = {
-    "CD": (-1.67, 29.22), "RW": (-1.94, 29.87), "UG": (1.37, 32.29), "KE": (-0.02, 37.90),
-    "TZ": (-6.36, 34.88), "BI": (-3.37, 29.91), "NG": (9.08, 8.67), "GH": (7.94, -1.02),
-    "ZA": (-30.55, 22.93), "US": (37.09, -95.71), "CA": (56.13, -106.34), "GB": (55.37, -3.43),
-    "FR": (46.22, 2.21), "BE": (50.50, 4.46), "CN": (35.86, 104.19), "IN": (20.59, 78.96), "AE": (23.42, 53.84)
-}
+COORDS = {"CD": (-1.67, 29.22), "RW": (-1.94, 29.87), "UG": (1.37, 32.29), "KE": (-0.02, 37.90), "TZ": (-6.36, 34.88), "BI": (-3.37, 29.91), "NG": (9.08, 8.67), "GH": (7.94, -1.02), "ZA": (-30.55, 22.93), "US": (37.09, -95.71), "CA": (56.13, -106.34), "GB": (55.37, -3.43), "FR": (46.22, 2.21), "BE": (50.50, 4.46), "CN": (35.86, 104.19), "IN": (20.59, 78.96), "AE": (23.42, 53.84)}
 
 BOOKS = {
-    "Le Petit Prince — Antoine de Saint-Exupéry (FR)": "LE PETIT PRINCE\n\n« On ne voit bien qu'avec le cœur. L'essentiel est invisible pour les yeux. »\n\nL'amitié, la responsabilité et la sagesse comptent plus que l'argent et le pouvoir.",
-    "The Art of War — Sun Tzu (EN)": "THE ART OF WAR — Sun Tzu\n\n1. Plan well: Know where you stand and never act blindly.\n2. Be ready: Good preparation wins before trouble starts.\n3. Know yourself: When you know yourself and your problem, you stay safe.",
-    "As a Man Thinketh — James Allen (EN)": "AS A MAN THINKETH — James Allen\n\nYour thoughts shape your life. Good thoughts bring good results; calm thinking brings wisdom and peace.",
-    "Guide Mobile Money (FR / SW / RW)": "CONSEILS SIMPLES — Sage Browsing (Par Prince)\n\n1. Ne donne jamais ton code PIN (M-Pesa, Airtel Money, Orange Money).\n2. Vérifie toujours ton vrai solde avant de renvoyer de l'argent.\n3. Regarde le début du numéro (+243, +250, +234...) pour savoir de quel pays il vient."
+    "Le Petit Prince (FR)": "LE PETIT PRINCE — Antoine de Saint-Exupéry\n\n« On ne voit bien qu'avec le cœur. L'essentiel est invisible pour les yeux. »\n\nL'amitié, la responsabilité et la sagesse comptent plus que l'argent et le pouvoir.",
+    "The Art of War (EN)": "THE ART OF WAR — Sun Tzu\n\n1. Plan well: Know where you stand and never act blindly.\n2. Be ready: Good preparation wins before trouble starts.\n3. Know yourself: When you know yourself and your problem, you stay safe.",
+    "As a Man Thinketh (EN)": "AS A MAN THINKETH — James Allen\n\nYour thoughts shape your life. Good thoughts bring good results; calm thinking brings wisdom and peace.",
+    "Guide Mobile Money": "CONSEILS SIMPLES — Sage Browsing (Par Prince)\n\n1. Ne donne jamais ton code PIN (M-Pesa, Airtel Money, Orange Money).\n2. Vérifie toujours ton vrai solde avant de renvoyer de l'argent.\n3. Regarde le début du numéro (+243, +250, +234...) pour savoir de quel pays il vient."
 }
 
 LANG = {
@@ -65,7 +60,6 @@ def number_lookup_popup(note_text):
                     live_time = datetime.now(ZoneInfo(tz_name)).strftime("%H:%M (%Y-%m-%d)")
                     iso = phonenumbers.region_code_for_number(num)
                     line_label = "Online / Virtual Number (VoIP)" if ntype == PhoneNumberType.VOIP else "Standard SIM / Phone Line"
-
                     st.markdown(f"<div class='clean-card'><strong style='color:#10B981;font-size:1.1rem;'>{fmt}</strong><br><br><strong>Country / Area:</strong> {city_reg} ({iso})<br><strong>Network:</strong> {op}<br><strong>Line Type:</strong> {line_label}<br><strong>Local Time:</strong> {live_time}</div>", unsafe_allow_html=True)
                     st.caption(note_text)
                     if iso in COORDS:
@@ -92,7 +86,6 @@ with tab1:
     st.markdown("<div class='clean-card'><strong style='color:#10B981;'>1. Pause & Call on a Second Phone</strong><br><span style='color:#D1D5DB;font-size:0.92rem;'>If someone claims a child or relative is in trouble, do not send money first. Call the child, school, or neighbor on another line right now.</span></div>", unsafe_allow_html=True)
     st.markdown("<div class='clean-card'><strong style='color:#10B981;'>2. Deter the Caller</strong><br><span style='color:#D1D5DB;font-size:0.92rem;'>Say calmly: <em>\"I am recording this number and sending the transaction ID to the telecom fraud desk and police right now.\"</em></span></div>", unsafe_allow_html=True)
     st.markdown("<div class='clean-card'><strong style='color:#10B981;'>3. DRC Mobile Money Fraud Lines</strong><br><span style='color:#D1D5DB;font-size:0.92rem;'>Vodacom M-Pesa: <strong>1111 / 1122</strong> &nbsp;•&nbsp; Airtel Money: <strong>121 / 436</strong> &nbsp;•&nbsp; Orange Money: <strong>144 / 1777</strong></span></div>", unsafe_allow_html=True)
-
     st.markdown("##### Fraud Report Generator")
     scam_num = st.text_input("Suspect Phone Number", placeholder="+243...")
     scam_net = st.selectbox("Network", ["Airtel Money", "Vodacom M-Pesa", "Orange Money", "Africell", "Other"])
