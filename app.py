@@ -8,10 +8,14 @@ from streamlit_js_eval import get_geolocation
 st.set_page_config(page_title="Sage", layout="centered")
 st.markdown("""<style>
 #MainMenu, footer {visibility: hidden;}
-.block-container {max-width: 680px; padding-top: 1.4rem; padding-bottom: 2rem;}
-.stButton > button, .stDownloadButton > button {width: 100%; background-color: #10B981; color: #052E16; font-weight: 700; border-radius: 8px; border: none; padding: 0.55rem 1rem;}
-.stButton > button:hover {background-color: #059669; color: #FFFFFF;}
-.card {background-color: #0F172A; border-left: 4px solid #10B981; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;}
+.stApp {background-color: #060A12; color: #F1F5F9;}
+.block-container {max-width: 680px; padding-top: 1.5rem; padding-bottom: 2rem;}
+.stButton > button, .stDownloadButton > button {width: 100%; background-color: #059669; color: #FFFFFF; font-weight: 700; border-radius: 6px; border: 1px solid #10B981; padding: 0.6rem 1rem; letter-spacing: 0.3px;}
+.stButton > button:hover, .stDownloadButton > button:hover {background-color: #047857; border-color: #34D399; color: #FFFFFF;}
+.card {background-color: #0D1526; border: 1px solid #1E293B; border-left: 4px solid #059669; padding: 1.1rem; border-radius: 6px; margin-bottom: 1rem; color: #E2E8F0;}
+.stTabs [data-baseweb="tab-list"] {gap: 8px; border-bottom: 1px solid #1E293B;}
+.stTabs [data-baseweb="tab"] {background-color: #0D1526; border-radius: 6px 6px 0 0; color: #94A3B8; font-weight: 600; padding: 0.5rem 1rem;}
+.stTabs [aria-selected="true"] {background-color: #064E3B !important; color: #FFFFFF !important; border-bottom: 2px solid #10B981 !important;}
 </style>""", unsafe_allow_html=True)
 
 PROF_PWD = "prof2026"
@@ -37,7 +41,7 @@ def get_dist(lat1, lon1, lat2, lon2):
     return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 c1, c2 = st.columns([2.5, 1])
-with c1: st.markdown("## <span style='color:#10B981'>Sage</span>", unsafe_allow_html=True)
+with c1: st.markdown("## <span style='color:#10B981;letter-spacing:1px'>SAGE</span>", unsafe_allow_html=True)
 with c2: lang = st.selectbox("Lang", ["Français", "English"], label_visibility="collapsed")
 FR = (lang == "Français")
 
@@ -75,7 +79,7 @@ with tab1:
 
     with t_prof:
         if st.text_input("Mot de passe :" if FR else "Password:", type="password") == PROF_PWD:
-            st.markdown(f"<div class='card'>{'Code en direct (10s)' if FR else 'Live Code (10s)'}:<br><span style='font-size:2.3rem;font-weight:bold;color:#10B981'>{get_code()}</span></div>", unsafe_allow_html=True)
+            st.markdown(f"<div class='card'>{'Code en direct (10s)' if FR else 'Live Code (10s)'}:<br><span style='font-size:2.4rem;font-weight:800;color:#34D399;letter-spacing:3px'>{get_code()}</span></div>", unsafe_allow_html=True)
             if st.button("Actualiser le code" if FR else "Refresh Code"): st.rerun()
 
             p_loc = get_geolocation(component_key="prof_gps")
@@ -127,7 +131,7 @@ with tab1:
                 rows.append(row)
 
             n_stu = max(len(db["roster"]), 1)
-            st.markdown(f"<div class='card'>Début : {dates[0]} | Séances : {n_sess}<br>Aujourd'hui : <span style='color:#10B981;font-weight:bold'>{round((pres_today/n_stu)*100,1)}%</span> ({pres_today}/{len(db['roster'])}) | Global : <span style='color:#10B981;font-weight:bold'>{round((tot_v/(n_stu*n_sess))*100,1)}%</span></div>", unsafe_allow_html=True)
+            st.markdown(f"<div class='card'>Début : <b>{dates[0]}</b> | Séances : <b>{n_sess}</b><br>Aujourd'hui : <span style='color:#34D399;font-weight:700'>{round((pres_today/n_stu)*100,1)}%</span> ({pres_today}/{len(db['roster'])}) | Global : <span style='color:#34D399;font-weight:700'>{round((tot_v/(n_stu*n_sess))*100,1)}%</span></div>", unsafe_allow_html=True)
             df = pd.DataFrame(rows)
             st.dataframe(df, use_container_width=True, hide_index=True)
             st.download_button("Télécharger la Fiche (CSV)" if FR else "Download Sheet (CSV)", df.to_csv(index=False).encode("utf-8-sig"), f"Sage_{today}.csv", "text/csv")
@@ -150,11 +154,4 @@ with tab2:
             st.success("Aucun signe d'arnaque." if FR else "No obvious scam signs.")
 
 with tab3:
-    if FR:
-        st.info("**1. Double authentification (2FA)** : Activez la validation en 2 étapes sur WhatsApp, Gmail et Facebook.")
-        st.info("**2. Code PIN Mobile Money** : Ne donnez jamais votre code PIN M-Pesa, Airtel ou Orange à personne.")
-        st.info("**3. Liens suspects (Phishing)** : Évitez les liens raccourcis (bit.ly) promettant des gains ou emplois rapides.")
-        st.info("**4. Wi-Fi Public** : Évitez les opérations sensibles sur un Wi-Fi public ouvert.")
-    else:
-        st.info("**1. Two-Factor Authentication (2FA)** : Enable 2FA on WhatsApp, Gmail, and social media.")
-        st.info("**2. Mobile Money PIN Safety** : Never share your Mobile Money PIN or approve unexpected prompts.")
+    st.info("**2FA :** Activez la double authentification sur WhatsApp, Gmail et réseaux sociaux." if FR else "**2FA:** Enable Two-Factor Authentication on WhatsApp, Gmail, and social accounts.")
